@@ -1,0 +1,39 @@
+{
+  "configurations": [
+    {
+      "name": "Linux (OnlineOJ Optimized)",
+      "includePath": [
+        // 项目核心头文件路径
+        "${workspaceFolder}/comm",
+        "${workspaceFolder}/compile_server",
+        "${workspaceFolder}/oj_server",
+        // Boost 库路径（根据实际安装位置调整）
+        "/usr/include/boost",
+        // 第三方库路径（如果有的话）
+        "${env:HOME}/code/third-lib/cpp-httplib",
+        "/home/${env:USER}/code/third-lib/cpp-httplib",
+        "${env:HOME}/code/third-lib/ctemplate",
+        "/home/${env:USER}/code/third-lib/ctemplate",
+        // 系统标准路径
+        "/usr/include",
+        "/usr/local/include"
+      ],
+      "defines": [],
+      "compilerPath": "/usr/bin/g++", // 建议使用g++而不是gcc for C++
+      "cStandard": "c17",
+      "cppStandard": "gnu++17",
+      "intelliSenseMode": "linux-gcc-x64",
+      "browse": {
+        "path": [
+          // 只包含需要代码导航的源码路径
+          "${workspaceFolder}/comm",
+          "${workspaceFolder}/compile_server",
+          "${workspaceFolder}/oj_server"
+        ],
+        "limitSymbolsToIncludedHeaders": true,
+        "databaseFilename": "${workspaceFolder}/.vscode/browse.db"
+      }
+    }
+  ],
+  "version": 4
+}
