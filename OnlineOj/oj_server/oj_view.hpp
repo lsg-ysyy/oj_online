@@ -3,7 +3,7 @@
 #include <string>
 #include <vector>
 #include <ctemplate/template.h> // CTemplate在服务器启动时加载了模板到内存中。
-#include "oj_model.hpp"
+#include "oj_model2.hpp"
 /*
 第一次直接使用了ctemplate的文件模版，但有一个缺点。就是当访问服务器all_questions或者one_quesion时，
 ctemplate由于缓存了第一次的html。导致刷新没反应。需要重新重启服务器

@@ -7,6 +7,7 @@
 
 #include "../comm/Logger.hpp"
 #include "../comm/Util.hpp"
+// ducument version
 namespace ns_model
 {
     using namespace ns_log;

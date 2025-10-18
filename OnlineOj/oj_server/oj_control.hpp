@@ -6,11 +6,12 @@
 #include <functional>
 #include <algorithm>
 #include <jsoncpp/json/json.h>
-#include "oj_model.hpp"
+#include "oj_model2.hpp"
 #include "oj_view.hpp"
 #include "../comm/Logger.hpp"
 #include "../comm/Util.hpp"
 #include "../comm/httplib.h"
+
 namespace ns_control
 {
     using namespace ns_model;
