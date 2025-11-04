@@ -11,7 +11,8 @@
 #include "../comm/Logger.hpp"
 #include "../comm/Util.hpp"
 #include "../comm/httplib.h"
-
+#include "../comm/Request.hpp"
+#include "../comm/Response.hpp"
 namespace ns_control
 {
     using namespace ns_model;
@@ -259,21 +260,20 @@ namespace ns_control
         // input: ...
         void Judge(const std::string &number, const std::string &in_json, std::string *out_json)
         {
-            // LOG(LogLevel::DEBUG) << in_json << "\nnumber: " << number; // 方便为了看到给我发送的请求json
-            // 1. in_json进行反序列化
-            Json::Value droot;
-            Json::Reader reader;
-            reader.parse(in_json, droot);
-            // 2. 拼接上测试用例, 形成新的代码，并序列化交给后端编译主机
+            // 0.获取题目信息
             Question q;
             _model.GetOneQuestion(number, &q);
-            Json::Value compiler;
-            compiler["input"] = droot["input"].asString();
-            compiler["code"] = droot["code"].asString() + "\n" + q.tail; // 拼接上测试用例
-            compiler["cpu_limit"] = q.cpu_limit;
-            compiler["mem_limit"] = q.mem_limit;
-            Json::FastWriter writer;
-            std::string compile_string = writer.write(compiler);
+            // 1. 构建请求
+            ns_request::Request requset;
+           
+            requset.DeSerialize(in_json);
+            // 拼接上题目的属性
+            requset.cpu_limit = q.cpu_limit;
+            requset.mem_limit = q.mem_limit;
+            requset.code += "\n";
+            requset.code += q.tail;
+           
+            std::string compile_string = requset.Serialize();
             // 3. 选择负载最低的主机
             std::string result;
             while (true)

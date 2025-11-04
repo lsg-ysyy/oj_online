@@ -1,7 +1,7 @@
 #include <iostream>
 #include <string>
 #include "../comm/Logger.hpp"
-#include "./CompileAndRun.hpp" // 根据你的实际头文件路径调整
+#include "./CompileAndRun.hpp" 
 #include "../comm/httplib.h"
 using namespace ns_log;
 using namespace httplib;
@@ -11,7 +11,7 @@ void Usage(char *msg)
 }
 // 准备一台编译服务的主机
 // 主进程在listen,接受来自客户端的请求。交给子进程做。
-// 负载情况需要上层控制. 我的负载数就可以理解成我要创建子进程的个数
+// 负载情况需要上层控制. 负载数就可以理解成我要创建子进程的个数
 int main(int argc, char *argv[])
 {
     if (argc != 2)
@@ -25,6 +25,7 @@ int main(int argc, char *argv[])
              {
         // 用户请求的服务正文是我们想要的json string
         std::string in_json = res.body;
+        // LOG(LogLevel::DEBUG) << "这里测试以下我们构建的Json: " << in_json;
         std::string out_json;
         if(!in_json.empty())
         {
