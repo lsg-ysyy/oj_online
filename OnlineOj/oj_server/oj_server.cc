@@ -41,7 +41,7 @@ int main()
      svr.Post(R"(/judge/(\d+))", [&ctl](const Request& req, Response& resp){
         std::string number = req.matches[1];
         std::string out_json; 
-        ctl.Judge(number, req.body, &out_json); // req.body = 用户传来的code
+        ctl.Judge(number, req.body, &out_json); // req.body = 前端用户通过ajax传来的code--里面有code和input
         resp.set_content(out_json, "application=json; charset=utf-8");
     });
 

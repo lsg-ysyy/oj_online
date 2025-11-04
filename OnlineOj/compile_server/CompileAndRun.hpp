@@ -4,6 +4,8 @@
 #include <signal.h>
 #include "./Compiler.hpp"
 #include "./Runner.hpp"
+#include "../comm/Request.hpp"
+#include "../comm/Response.hpp"
 namespace ns_compileandrun
 {
     using namespace ns_compile;
@@ -64,29 +66,25 @@ namespace ns_compileandrun
     public:
         static void Start(const std::string &injson, std::string *outjson)
         {
+            
             // LOG(LogLevel::DEBUG) << injson;
             int status = 0;       // respond: status
             std::string reason;   // respond: reason
             std::string filename; // 编译并运行的src
             int run_signo;
 
-            // 1. 反序列化
-            Json::Value droot;
-            Json::Reader reader;
-            reader.parse(injson, droot);
-            std::string code = droot["code"].asString();
-            std::string input = droot["input"].asString();
-            int cpu_limit = droot["cpu_limit"].asInt();
-            int mem_limit = droot["mem_limit"].asInt();
-            // #define debug
-            #ifdef debug
-            LOG(LogLevel::DEBUG) << code;
-            // LOG(LogLevel::DEBUG) << input;
-            LOG(LogLevel::DEBUG) << cpu_limit;
-            LOG(LogLevel::DEBUG) << mem_limit;
-            #endif
-
-            if (code.empty())
+            // 1. 将收到的请求反序列化
+            ns_request::Request request;
+            request.DeSerialize(injson);
+// #define debug
+#ifdef debug
+LOG(LogLevel::DEBUG) << code;
+// LOG(LogLevel::DEBUG) << input;
+LOG(LogLevel::DEBUG) << cpu_limit;
+LOG(LogLevel::DEBUG) << mem_limit;
+#endif
+            // 2.请求编译和运行服务，不同的结果对status进行赋值
+            if (request.code.empty())
             {
                 status = -1;
                 goto END;
@@ -99,7 +97,7 @@ namespace ns_compileandrun
                 goto END;
             }
             // 向src中写入源代码和测试用例
-            if (!FileUtil::Write2File(PathUtil::Src(filename), code, input))
+            if (!FileUtil::Write2File(PathUtil::Src(filename), request.code, request.input))
             {
                 status = -2;
                 goto END;
@@ -112,7 +110,7 @@ namespace ns_compileandrun
             }
             // 差错处理
             // >0说明收到信号
-            run_signo = Runner::Run(filename, cpu_limit, mem_limit); // 差错处理
+            run_signo = Runner::Run(filename, request.cpu_limit, request.mem_limit); // 差错处理
             if (run_signo < 0)
             {
                 status = -2;
@@ -129,23 +127,23 @@ namespace ns_compileandrun
         // 序列化
         END:
         {
-            Json::Value root;
-            root["status"] = status;
-            root["reason"] = Code2String(status, PathUtil::compile_error(filename));
+            // 3.构建应答！
+            ns_response::Response response; 
+            response.status = status;
+            response.reason = Code2String(status, PathUtil::compile_error(filename));
             if (status == 0)
             {
                 std::string strstdout, strstderr;
                 FileUtil::ReadFile(PathUtil::Stdout(filename), &strstdout, true);
                 FileUtil::ReadFile(PathUtil::Stderr(filename), &strstderr, true);
-                root["stdout"] = strstdout;
-                root["stderr"] = strstderr;
+                response.stdout = strstdout;
+                response.stderr = strstderr;
             }
-            Json::StyledWriter writer;
-            *outjson = writer.write(root);
+            *outjson = response.Serialize();
         }
 
             // sleep(5); // ForDebug
-            FileUtil::ResourceClean(filename);  // 清理不必要的垃圾文件
+            // FileUtil::ResourceClean(filename);  // 清理不必要的垃圾文件，生成的临时文件
         }
     };
 }
