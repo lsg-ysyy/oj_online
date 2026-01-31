@@ -5,12 +5,11 @@
 #include <cassert>
 #include <functional>
 #include <algorithm>
-#include <jsoncpp/json/json.h>
 #include "oj_model2.hpp"
 #include "oj_view.hpp"
 #include "../comm/Logger.hpp"
-#include "../comm/Util.hpp"
 #include "../comm/httplib.h"
+#include "loadblance.hpp"
 #include "../comm/Request.hpp"
 #include "../comm/Response.hpp"
 namespace ns_control
@@ -18,195 +17,9 @@ namespace ns_control
     using namespace ns_model;
     using namespace ns_view;
     using namespace ns_log;
+    using namespace ns_loadblance;
     using namespace httplib;
-    // 先描述
-    class Machine
-    {
-    public:
-        Machine() : _ip("none"), _port(-1), _load(0), _mutex(nullptr)
-        {
-        }
-
-        void SetIp(const std::string &ip) { _ip = ip; }
-        std::string GetIp() { return _ip; }
-        void SetPort(uint16_t port) { _port = port; }
-        uint16_t GetPort() { return _port; }
-        void SetLoad(uint64_t load) { _load = load; }
-        uint64_t GetLoad() { return _load; }
-        void SetMuetx(std::mutex *mutex) { _mutex = mutex; }
-
-        void InLoad()
-        {
-            if (_mutex)
-                _mutex->lock();
-            _load++;
-            if (_mutex)
-                _mutex->unlock();
-        }
-        void DeLoad()
-        {
-            if (_mutex)
-                _mutex->lock();
-            _load--;
-            if (_mutex)
-                _mutex->unlock();
-        }
-
-        void InitLoad()
-        {
-             if (_mutex)
-                _mutex->lock();
-            _load = 0;
-            if (_mutex)
-                _mutex->unlock();
-        }
-        ~Machine() {}
-
-    private:
-        std::string _ip;
-        uint16_t _port;
-        uint32_t _load; // 负载情况
-        std::mutex *_mutex;
-    };
-
-    // 负载均衡模块
-    const static std::string confpath = "./conf/server_mathine.conf";
-    class LoadBlance
-    {
-        bool Load(const std::string &path)
-        {
-            std::ifstream in(path);
-            if (!in.is_open())
-            {
-                LOG(LogLevel::DEBUG) << "load: " << confpath << " fail";
-                return false;
-            }
-
-            std::string line;
-            while (std::getline(in, line))
-            {
-                std::vector<std::string> socket;
-                BoostUtil::CuttingSubstrings(&socket, line, ": ");
-                if (socket.size() != 2)
-                {
-                    LOG(LogLevel::WARNING) << socket[1] << "切分失败";
-                    continue;
-                }
-                std::string ip = socket[0];
-                uint16_t port = std::atoi(socket[1].c_str());
-                Machine machine;
-                machine.SetIp(ip);
-                machine.SetPort(port);
-                machine.SetLoad(0);
-                machine.SetMuetx(new std::mutex());
-
-                _online_machines.emplace_back(_machines.size());
-                _machines.emplace_back(machine);
-            }
-            return true;
-        }
-
-    public:
-        LoadBlance()
-        {
-            assert(Load(confpath));
-            LOG(LogLevel::DEBUG) << "加载: " << confpath << " 成功";
-        }
-#define debug
-#ifdef debug
-        void ShowOnlineID()
-        {
-            for (auto &ID : _online_machines)
-            {
-                std::cout << "id: " << ID << std::endl;
-            }
-        }
-#endif
-        void ShowId()
-        {
-            _mutex.lock();
-            std::cout << "在线主机id: ";
-            for (auto &e : _online_machines)
-            {
-                std::cout << e << " ";
-            }
-
-            std::cout << std::endl;
-
-            std::cout << "离线主机id: ";
-            for (auto &e : _offline_machines)
-            {
-                std::cout << e << " ";
-            }
-            std::cout << std::endl;
-            _mutex.unlock();
-        }
-
-        bool SmartChoice(int *id, Machine **m)
-        {
-            if (id == nullptr || m == nullptr)
-                return false;
-
-            _mutex.lock();
-            int size = _online_machines.size();
-            if (size == 0)
-            {
-                _mutex.unlock();
-                LOG(LogLevel::FATAL) << "所有后台编译主机都挂掉了，请运维赶紧检查";
-                return false;
-            }
-
-            *id = _online_machines[0]; // 选择第一台主机,注意不是id = 0;
-            *m = &_machines[_online_machines[0]];
-            uint64_t load_min = _machines[_online_machines[0]].GetLoad();
-            for (int i = 1; i < size; i++)
-            {
-                uint64_t load = _machines[_online_machines[i]].GetLoad();
-                if (load_min > load)
-                {
-                    load_min = load;
-                    *id = _online_machines[i];
-                    *m = &_machines[_online_machines[i]];
-                }
-            }
-            _mutex.unlock();
-            return true;
-        }
-
-        void OffMachine(int which)
-        {
-            _mutex.lock();
-            for (auto iter = _online_machines.begin(); iter != _online_machines.end(); iter++)
-            {
-                if (*iter == which)
-                {
-                    _machines[which].InitLoad(); // bug , 在加入offline时，将负载清0，避免寄存器保存，load没有清0
-                    _online_machines.erase(iter);
-                    _offline_machines.push_back(which);
-                    break;
-                }
-            }
-            _mutex.unlock();
-        }
-
-        void OnlineMachine()
-        {
-            // 规定一下，当所有主机全部离线时，统一上线。
-            // 优雅的写法~
-            _online_machines.insert(_online_machines.end(), _offline_machines.begin(), _offline_machines.end());
-            _offline_machines.erase(_offline_machines.begin(), _offline_machines.end());
-
-            LOG(LogLevel::INFO) << "所有主机全部上线了~";
-        }
-        ~LoadBlance() {}
-
-    private:
-        std::vector<Machine> _machines;     // 负载均衡的机器
-        std::vector<int> _online_machines;  // 用下标管理在线的机器
-        std::vector<int> _offline_machines; // 用下标管理离线的机器
-        std::mutex _mutex;                  // 保护 _mathine
-    };
-
+    
     class Control
     {
     public:
@@ -216,6 +29,7 @@ namespace ns_control
         ~Control() {}
 
     public:
+        // 让所有主机全部上线
         void RecoverMachine()
         {
             _load_blance.OnlineMachine();
@@ -279,7 +93,7 @@ namespace ns_control
             while (true)
             {
                 int id = 0;
-                Machine *m;
+                Machine *m; // 获取到主机--下方修改他的负载
                 if (!_load_blance.SmartChoice(&id, &m)) // 这说明所有主机都挂掉了
                 {
                     break; // 所有主机挂掉了。里面有日志信息

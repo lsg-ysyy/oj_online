@@ -97,7 +97,7 @@ LOG(LogLevel::DEBUG) << mem_limit;
                 goto END;
             }
             // 向src中写入源代码和测试用例
-            if (!FileUtil::Write2File(PathUtil::Src(filename), request.code, request.input))
+            if (!FileUtil::Write2File(PathUtil::Src(filename), request))
             {
                 status = -2;
                 goto END;
@@ -110,7 +110,7 @@ LOG(LogLevel::DEBUG) << mem_limit;
             }
             // 差错处理
             // >0说明收到信号
-            run_signo = Runner::Run(filename, request.cpu_limit, request.mem_limit); // 差错处理
+            run_signo = Runner::Run(filename, request); // 差错处理
             if (run_signo < 0)
             {
                 status = -2;
@@ -142,8 +142,7 @@ LOG(LogLevel::DEBUG) << mem_limit;
             *outjson = response.Serialize();
         }
 
-            // sleep(5); // ForDebug
-            // FileUtil::ResourceClean(filename);  // 清理不必要的垃圾文件，生成的临时文件
+            FileUtil::ResourceClean(filename);  // 清理不必要的垃圾文件，生成的临时文件
         }
     };
 }
