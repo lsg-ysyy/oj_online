@@ -13,7 +13,7 @@
 
 #include "../comm/Logger.hpp"
 #include "../comm/Util.hpp"
-
+#include "../comm/Request.hpp"
 namespace ns_runner
 {
     using namespace ns_util;
@@ -46,7 +46,7 @@ namespace ns_runner
          * cpu_limit: 该程序运行的时候，可以使用的最大cpu资源上限
          * mem_limit: 改程序运行的时候，可以使用的最大的内存大小(KB)
          * *****************************************/
-        static int Run(const std::string &file_name, int cpu_limit, int mem_limit)
+        static int Run(const std::string &file_name, const ns_request::Request& request)
         {
             /*********************************************
              * 程序运行：
@@ -93,7 +93,7 @@ namespace ns_runner
                 dup2(_stdout_fd, 1); close(_stdout_fd);
                 dup2(_stderr_fd, 2); close(_stderr_fd);
                 // 4.设置资源限制
-                SetProcLimit(cpu_limit, mem_limit);
+                SetProcLimit(request.cpu_limit, request.mem_limit);
                 // 程序替换
                 execl(_execute.c_str() /*我要执行谁*/, _execute.c_str() /*我想在命令行上如何执行该程序*/, nullptr);
                 exit(1);

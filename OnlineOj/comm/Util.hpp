@@ -10,7 +10,7 @@
 #include <unistd.h>
 #include <boost/algorithm/string.hpp>
 #include "Logger.hpp"
-
+#include "Request.hpp"
 
 namespace ns_util
 {
@@ -129,7 +129,7 @@ namespace ns_util
             return std::to_string(id) + "_" + time;
         }
 
-        static bool Write2File(const std::string &filename, const std::string &code, const std::string &input)
+        static bool Write2File(const std::string &filename, const ns_request::Request& request)
         {
             std::ofstream out(filename);
             if (!out.is_open())
@@ -138,7 +138,7 @@ namespace ns_util
                 return false;
             }
 
-            out.write(code.c_str(), code.size());
+            out.write(request.code.c_str(), request.code.size());
             out.close();
             return true;
         }

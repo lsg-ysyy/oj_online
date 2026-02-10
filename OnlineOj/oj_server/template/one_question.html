@@ -16,7 +16,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.2.6/ext-language_tools.js" type="text/javascript"
         charset="utf-8"></script>
     <!-- 引入jquery CDN -->
-    <script src="http://code.jquery.com/jquery-2.1.1.min.js"></script>
+    <script src="https://code.jquery.com/jquery-2.1.1.min.js"></script>
     <style>
         * {
             margin: 0px;
@@ -28,6 +28,12 @@
             width: 100%;
             height: 100%;
         }
+
+        /* 直接针对 container 容器增加底部间距 */
+        .container {
+            padding-bottom: 100px;
+        }
+
 
         /* 设置导航栏 */
         .container .navbar {
@@ -233,6 +239,7 @@
                 }
             });
 
+
             // 3.解析到result中
             function show_result(data) {
                 // console.log(data.status);
@@ -255,7 +262,7 @@
                     // 编译并运行成功
                     // 获取标准输出和标准错误，交给测试用例
                     var stdout_ = data.stdout;
-                    var stderr_ = data.strerr;
+                    var stderr_ = data.stderr;
 
                     var stdout_label = $("<pre>", {
                         text: stdout_
@@ -272,8 +279,78 @@
 
     </script>
 
+    <!-- //  引入智能体 -->
+    <!-- 这个打不开，直接从网上下载下来css文件了 -->
+    <!-- <script src="https://lf-cdn.coze.cn/obj/unpkg/flow-platform/chat-app-sdk/0.1.0-beta.2/index.js"></script> -->
+    <script src="https://lf-cdn.coze.cn/obj/unpkg/flow-platform/chat-app-sdk/1.2.0-beta.10/libs/cn/index.js"></script>
 
+    <script>
+        $(document).ready(function () {
+            // 1. 安全获取题号与 UserID
+            var currentProblemId = $("#number").text().trim() || "0";
 
+            function getOrCreateUserId() {
+                let uid = localStorage.getItem('oj_assistant_user_id');
+                if (!uid) {
+                    uid = 'user_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+                    localStorage.setItem('oj_assistant_user_id', uid);
+                }
+                return uid;
+            }
+            const myUserId = getOrCreateUserId();
+
+            // 2. 初始化 Coze SDK
+            if (typeof CozeWebSDK !== 'undefined') {
+                window.cozeClient = new CozeWebSDK.WebChatClient({
+                    config: {
+                        bot_id: '7601462763609358372',
+                    },
+                    componentProps: {
+                        title: 'OJ 智能助教',
+                        lang: 'zh-CN',
+                    },
+                    auth: {
+                        type: 'token',
+                        token: 'pat_DcknVkT5l1HSfEbe54ycT8e9yqgSSklAbs0iIU9amonN6NNAJ6KMRBjiYXoV9itc',
+                        onRefreshToken: () => 'pat_DcknVkT5l1HSfEbe54ycT8e9yqgSSklAbs0iIU9amonN6NNAJ6KMRBjiYXoV9itc',
+                    },
+                    user: {
+                        id: myUserId,
+                        name: 'OI选手_' + myUserId.substr(-4)
+                    },
+                    context: {
+                        variables: {
+                            "number": currentProblemId,
+                            "user_id": myUserId
+                        }
+                    }
+                });
+                console.log("Coze SDK 初始化成功");
+            }
+        });
+
+        /**
+         * 核心修改：不再弹出丑陋的 textarea，直接打开 Coze 聊天窗口
+         */
+        function askAI() {
+            if (!window.cozeClient) {
+                alert("助教还在路上的路上，请刷新页面重试...");
+                return;
+            }
+
+            // 1. 获取当前代码（可选：你依然可以把这些信息发送给 Bot）
+            const code = typeof editor !== 'undefined' ? editor.getSession().getValue() : "";
+
+            // 2. 调用 SDK 方法打开悬浮窗口
+            // 注：Coze SDK 默认会在右下角显示。调用这个可以强制展开窗口。
+            window.cozeClient.showChat();
+
+            // 3. 【进阶】如果你希望点按钮的同时，直接让 AI 开始分析代码：
+            /*
+            window.cozeClient.sendMessage(`助教，请帮我分析一下我的代码。代码如下：\n${code}`);
+            */
+        }
+    </script>
 </body>
 
 </html>
