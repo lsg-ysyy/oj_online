@@ -129,10 +129,13 @@ namespace ns_control
                 }
             }
         }
-
+       bool GetRawQuestion(const std::string& number, Question* q){
+            return _model.GetOneQuestion(number, q);
+       }
     private:
         Model _model;
         View _view;
         LoadBlance _load_blance;
+       
     };
 }

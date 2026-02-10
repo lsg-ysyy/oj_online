@@ -1,5 +1,5 @@
 oj_server: oj_server.cc
-	g++ -o $@ $^ -std=c++17 -lctemplate -lpthread -ljsoncpp -lmysqlclient
+	g++ -o $@ $^ -std=c++17 -lctemplate -lpthread -ljsoncpp -lmysqlclient -luuid
 
 .PHONY:clean
 clean: 
