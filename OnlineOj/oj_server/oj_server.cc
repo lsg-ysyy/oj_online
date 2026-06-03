@@ -73,6 +73,7 @@ int main()
     } });
 
     // 6. 生成唯一会话标识接口
+    // uuid保存在哪？这样设计其实是不合理的，可以保存在Redis中
     svr.Get("/api/get_sid", [&](const Request &req, Response &resp)
         {
             std::string client_ip = req.remote_addr;

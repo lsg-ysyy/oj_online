@@ -67,6 +67,9 @@ namespace ns_loadblance
         std::string _ip;
         uint16_t _port;
         std::atomic<uint32_t> _load; // 每一台主机的负载情况 // 取消使用锁，使用原子操作
+        // 后面可以设计一下
+        // 如果是远程
+        // 一个异步线程，去和每一个机器保持TCP连接，查看其负载情况
     };
 
     // 负载均衡模块
@@ -127,7 +130,10 @@ namespace ns_loadblance
             std::cout << std::endl;
             _mutex.unlock();
         }
+        
 
+        // 这里负载就设计的很简单，我oj_server自已维护了一张机器的负载表
+        // 其实，这里的设计做的并不好
         bool SmartChoice(int *id, Machine **m)
         {
             if (id == nullptr || m == nullptr)

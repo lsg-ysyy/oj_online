@@ -136,6 +136,5 @@ namespace ns_control
         Model _model;
         View _view;
         LoadBlance _load_blance;
-       
     };
 }
